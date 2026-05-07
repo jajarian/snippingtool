@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web Explorer Portal</title>
+    <style>
+        /* Base Styles */
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            overflow: hidden; 
+        }
+
+        /* Layout Container */
+        .app-container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        /* Header / Search Bar Section */
+        header {
+            background-color: #ffffff;
+            padding: 12px 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            z-index: 100;
+        }
+
+        .logo {
+            font-weight: bold;
+            font-size: 1.4rem;
+            color: #1a73e8;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+
+        .search-wrapper {
+            flex-grow: 1;
+            display: flex;
+            background: #f1f3f4;
+            border-radius: 24px;
+            padding: 4px 15px;
+            align-items: center;
+            transition: background 0.3s, box-shadow 0.3s;
+        }
+
+        .search-wrapper:focus-within {
+            background: #fff;
+            box-shadow: 0 1px 6px rgba(32,33,36,0.28);
+        }
+
+        .search-input {
+            width: 100%;
+            border: none;
+            background: transparent;
+            padding: 8px;
+            font-size: 15px;
+            outline: none;
+        }
+
+        .btn-action {
+            border: none;
+            padding: 8px 16px;
+            border-radius: 18px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: background 0.2s, transform 0.1s;
+            white-space: nowrap;
+        }
+
+        .btn-action:active {
+            transform: scale(0.95);
+        }
+
+        .btn-go {
+            background-color: #1a73e8;
+            color: white;
+        }
+
+        .btn-go:hover {
+            background-color: #1765cc;
+        }
+
+        .btn-fullscreen {
+            background-color: #f1f3f4;
+            color: #3c4043;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-fullscreen:hover {
+            background-color: #e8eaed;
+        }
+
+        /* Content Area */
+        main {
+            flex-grow: 1;
+            position: relative;
+            background: #000; /* Black background for fullscreen focus */
+        }
+
+        iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background: white;
+        }
+
+        /* Welcome Screen Overlay */
+        #welcome-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: #ffffff;
+            text-align: center;
+            padding: 20px;
+            z-index: 50;
+        }
+
+        .welcome-card {
+            max-width: 500px;
+        }
+
+        h1 { color: #3c4043; margin-bottom: 10px; }
+        p { color: #70757a; line-height: 1.5; }
+
+        .hint {
+            margin-top: 20px;
+            font-size: 0.85rem;
+            color: #999;
+            padding: 10px;
+            border: 1px dashed #ccc;
+            border-radius: 8px;
+        }
+
+        /* Error/Blocked Message */
+        #blocked-notice {
+            display: none;
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: #323232;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            z-index: 200;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateY(100px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .external-link {
+            color: #8ab4f8;
+            text-decoration: underline;
+            cursor: pointer;
+            margin-left: 10px;
+        }
+
+        /* Fullscreen Icon SVG simulation */
+        .icon {
+            width: 16px;
+            height: 16px;
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 700px) {
+            header {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+            .search-wrapper { order: 3; width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <header>
+        <div class="logo" onclick="resetPortal()">Explorer</div>
+        
+        <div class="search-wrapper">
+            <input type="text" id="urlInput" class="search-input" placeholder="Paste p5.js link, URL, or search..." onkeypress="handleKeyPress(event)">
+        </div>
+
+        <button class="btn-action btn-go" onclick="loadContent()">Go</button>
+        
+        <button class="btn-action btn-fullscreen" id="fsBtn" onclick="toggleFullScreen()">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+            </svg>
+            Fullscreen
+        </button>
+    </header>
+
+    <main id="mainFrameContainer">
+        <div id="welcome-screen">
+            <div class="welcome-card">
+                <h1>Creative Portal</h1>
+                <p>Paste a link to a p5.js sketch, a game, or any website. Use the Fullscreen button to immerse yourself in the content.</p>
+                <div class="hint">
+                    <strong>Tip:</strong> If using p5.js Web Editor, use the "Fullscreen" share link for the best experience!
+                </div>
+            </div>
+        </div>
+        <iframe id="portalFrame" name="portalFrame" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; geolocation; microphone; camera; midi; fullscreen"></iframe>
+    </main>
+</div>
+
+<div id="blocked-notice">
+    Site blocked embedding? 
+    <span id="fallbackLink" class="external-link">Open in new tab</span>
+</div>
+
+<script>
+    const urlInput = document.getElementById('urlInput');
+    const portalFrame = document.getElementById('portalFrame');
+    const mainContainer = document.getElementById('mainFrameContainer');
+    const welcomeScreen = document.getElementById('welcome-screen');
+    const blockedNotice = document.getElementById('blocked-notice');
+    const fallbackLink = document.getElementById('fallbackLink');
+
+    function handleKeyPress(e) {
+        if (e.key === 'Enter') {
+            loadContent();
+        }
+    }
+
+    function resetPortal() {
+        welcomeScreen.style.display = 'flex';
+        portalFrame.src = 'about:blank';
+        urlInput.value = '';
+        hideNotice();
+    }
+
+    function showNotice(url) {
+        blockedNotice.style.display = 'block';
+        fallbackLink.onclick = () => window.open(url, '_blank');
+        setTimeout(hideNotice, 8000);
+    }
+
+    function hideNotice() {
+        blockedNotice.style.display = 'none';
+    }
+
+    function loadContent() {
+        let input = urlInput.value.trim();
+        if (!input) return;
+
+        welcomeScreen.style.display = 'none';
+        hideNotice();
+
+        let finalUrl = "";
+        const urlPattern = /^(https?:\/\/)?([\da-z\.-]+)\.([a-z\.]{2,6})([\/\w \.-]*)*\/?$/;
+        
+        if (urlPattern.test(input)) {
+            if (!input.startsWith('http://') && !input.startsWith('https://')) {
+                finalUrl = 'https://' + input;
+            } else {
+                finalUrl = input;
+            }
+        } else {
+            // Default to Bing search for embedded friendliness
+            finalUrl = "https://www.bing.com/search?q=" + encodeURIComponent(input);
+        }
+
+        portalFrame.src = finalUrl;
+        
+        // Show fallback after 3 seconds
+        setTimeout(() => {
+            showNotice(finalUrl);
+        }, 3000);
+    }
+
+    function toggleFullScreen() {
+        if (!document.fullscreenElement) {
+            // We request fullscreen on the container, not the whole window, 
+            // so the iframe fills the monitor.
+            mainContainer.requestFullscreen().catch(err => {
+                console.error(`Error attempting to enable full-screen mode: ${err.message}`);
+            });
+        } else {
+            document.exitFullscreen();
+        }
+    }
+
+    // Listen for fullscreen change to update button appearance if needed
+    document.addEventListener('fullscreenchange', () => {
+        const btn = document.getElementById('fsBtn');
+        if (document.fullscreenElement) {
+            btn.style.backgroundColor = '#d1d3d4';
+        } else {
+            btn.style.backgroundColor = '#f1f3f4';
+        }
+    });
+</script>
+
+</body>
+</html>
